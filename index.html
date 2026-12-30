@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Lineup violations</title>
+<title>Lineup Violations</title>
 <meta name="claude:search" content="Lineup violation report for a group of fantasy football leagues. One sortable table of every team in every league with weeks of Out/IR, bye and incomplete lineup violations, filters by format and league, and a week by week detail view for each team.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
@@ -24,7 +24,7 @@ header{background:var(--field);color:#fff;border-bottom:6px solid var(--gold)}
 header .in{padding-block:22px 20px}h1{font-size:clamp(32px,6vw,52px)}
 header p{margin:8px 0 0;color:#d6e6d4}
 </style>
-<header><div class="in"><h1 id="title">Lineup violations</h1><p id="sub">Loading the report…</p></div></header>
+<header><div class="in"><h1 id="title">Lineup Violations</h1><p id="sub">Loading the report…</p></div></header>
 
 <main class="in">
 <section id="list">
@@ -39,20 +39,21 @@ summary::-webkit-details-marker{display:none}
 input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--field)}
 .btn{min-height:44px;padding:0 16px;border:1px solid var(--dim);border-radius:6px;background:var(--bg);font-weight:600;cursor:pointer}
 .count{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;color:var(--dim);margin:0 0 8px}
-.scroll{overflow-x:auto;margin-inline:-16px;padding-inline:16px}
-table{border-collapse:collapse;width:100%}
-#t th{text-align:start;vertical-align:bottom;border-bottom:3px solid var(--field);padding:0;font-size:14px;line-height:1.2}
-#t th button{all:unset;box-sizing:border-box;display:block;width:100%;min-height:44px;padding:8px 10px;cursor:pointer}
+.scroll{overflow:auto;max-height:88vh;max-height:88dvh;border-bottom:1px solid var(--line)}
+table{border-collapse:separate;border-spacing:0;width:100%}
+#t th{position:sticky;top:0;z-index:2;background:var(--bg);text-align:start;vertical-align:bottom;border-bottom:3px solid var(--field);padding:0;font-size:14px;line-height:1.15}
+#t th.name{z-index:3}#t th:nth-child(n+3){width:92px}
+#t th button{all:unset;box-sizing:border-box;display:block;width:100%;min-height:44px;padding:8px 6px;cursor:pointer}
 #t th:nth-child(n+3) button{text-align:center}
 #t th button:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
 #t th[aria-sort]:not([aria-sort=none]) button{background:var(--soft)}
-#t td{border-bottom:1px solid var(--line);padding:4px 10px}
+#t td{border-bottom:1px solid var(--line);padding:4px 6px}
 #t .n{text-align:center;font-variant-numeric:tabular-nums}#t .z{color:var(--dim)}
 #t .tot{font:700 26px/1 "Barlow Condensed",sans-serif}
-#t .name{position:sticky;inset-inline-start:0;background:var(--bg);min-width:150px}
+#t .name{position:sticky;inset-inline-start:0;background:var(--bg);min-width:150px}#t td.name{z-index:1}
 #t .name a{display:flex;align-items:center;min-height:44px;font-weight:600;line-height:1.2}
 #t .lg{min-width:150px;line-height:1.2}
-@media(max-width:600px){.scroll{padding-inline:0}#t .name{padding-inline-start:16px;width:40vw;min-width:0}}
+@media(max-width:600px){.scroll{margin-inline:-16px}#t .name{width:34vw;min-width:0}#t td.name,#t th.name button{padding-inline-start:16px}#t .lg{min-width:110px}#t th{font-size:13px}#t th:nth-child(n+3){width:auto}}
 .more{margin:16px 0}
 </style>
 <div class="bar">
@@ -62,7 +63,7 @@ table{border-collapse:collapse;width:100%}
 </div>
 <label class="chk" id="unvBox" hidden><input type="checkbox" id="unv"><span>Also count Out/IR weeks where the timing can't be verified</span></label>
 <div class="count"><span id="count"></span><label class="chk"><input type="checkbox" id="some"><span>Only teams with a violation</span></label></div>
-<div class="scroll"><table id="t"><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="scroll" id="box" tabindex="0" role="region" aria-label="All teams"><table id="t"><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
 <button class="btn more" id="more">Show more teams</button>
 </section>
 
@@ -75,7 +76,7 @@ table{border-collapse:collapse;width:100%}
 .wk h3{font-size:26px}.wk h3 a{display:inline-flex;align-items:center;min-height:44px}
 .wk .eff{font-size:14px;color:var(--dim)}.eff b{color:var(--inc)}
 .wk ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.tag{font-weight:600}.tag.o{color:var(--out)}.tag.b{color:var(--bye)}.tag.i{color:var(--inc)}.tag.u,.tag.l,.tag.v{color:var(--dim)}
+.tag{font-weight:600}.tag.o{color:var(--out)}.tag.b{color:var(--bye)}.tag.i{color:var(--inc)}.tag.u,.tag.l,.tag.v,.tag.z{color:var(--dim)}
 .info{color:var(--dim);font-size:15px}
 .wk li a{font-weight:600;display:inline-block;padding-block:6px}
 @media(max-width:600px){.wk{grid-template-columns:minmax(0,1fr)}}
@@ -91,8 +92,8 @@ table{border-collapse:collapse;width:100%}
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const NAMES={o:'Out/IR',b:'Bye',i:'Incomplete lineup',u:'Unknown',l:'Late Out/IR (info only)',v:'Out/IR, timing not verified'};
-const COLS=[['n','Team'],['league','League'],['total','Violation weeks'],['o','Out/IR weeks'],['b','Bye weeks'],['i','Incomplete weeks'],['u','Unknown weeks'],['low','Efficiency warning'],['last','Latest violation']];
+const NAMES={o:'Out/IR',b:'Bye',i:'Incomplete lineup',z:'Non-scoring player (0.00)',u:'Unknown',l:'Late Out/IR (info only)',v:'Out/IR, timing not verified'};
+const COLS=[['n','Team'],['league','League'],['total','Violation weeks'],['o','Out/IR weeks'],['b','Bye weeks'],['i','Incomplete weeks'],['z','Non-Scoring Player weeks'],['u','Unknown weeks'],['low','Efficiency warning'],['last','Latest violation']];
 let D,rows=[],sort='total',dir=-1,shown=50;const picked=new Set();
 const day=e=>new Intl.DateTimeFormat('en-US',{timeZone:D.tz,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(e*1e3);
 const kind=v=>v.t=='v'&&$('unv').checked?'o':v.t;
@@ -100,8 +101,8 @@ const counts=w=>w.v.some(v=>'obi'.includes(kind(v)));
 const key=t=>`team-${D.leagues[t.l].id}-${t.f}`;
 
 function tally(t){
-  const r={t,n:t.n,league:D.leagues[t.l].name,total:0,o:0,b:0,i:0,u:0,low:0,last:0};
-  for(const w of t.w){const k=new Set(w.v.map(kind));for(const c of'obiu')if(k.has(c))r[c]++;
+  const r={t,n:t.n,league:D.leagues[t.l].name,total:0,o:0,b:0,i:0,z:0,u:0,low:0,last:0};
+  for(const w of t.w){const k=new Set(w.v.map(kind));for(const c of'obizu')if(k.has(c))r[c]++;
     if(w.low)r.low++;if(counts(w)){r.total++;r.last=Math.max(r.last,w.w)}}
   return r}
 
@@ -114,7 +115,7 @@ function draw(){
   $('count').textContent=`${rows.length} ${rows.length==1?'team':'teams'}, ${rows.filter(r=>r.total).length} with a violation`;
   $('head').innerHTML=COLS.map(([k,n])=>`<th scope="col" class="${k=='n'?'name':''}" aria-sort="${sort==k?(dir<0?'descending':'ascending'):'none'}"><button data-k="${k}">${n}${sort==k?(dir<0?' ↓':' ↑'):''}</button></th>`).join('');
   const n=(v,c='')=>`<td class="n ${c} ${v?'':'z'}">${v}</td>`;
-  $('rows').innerHTML=rows.slice(0,shown).map(r=>`<tr><td class="name"><a href="#${key(r.t)}">${esc(r.n)}</a></td><td class="lg">${esc(r.league)}</td>${n(r.total,'tot')}${n(r.o)}${n(r.b)}${n(r.i)}${n(r.u)}${n(r.low)}<td class="n ${r.last?'':'z'}">${r.last?'Week '+r.last:'None'}</td></tr>`).join('')||'<tr><td colspan="9">No teams match these filters.</td></tr>';
+  $('rows').innerHTML=rows.slice(0,shown).map(r=>`<tr><td class="name"><a href="#${key(r.t)}">${esc(r.n)}</a></td><td class="lg">${esc(r.league)}</td>${n(r.total,'tot')}${n(r.o)}${n(r.b)}${n(r.i)}${n(r.z)}${n(r.u)}${n(r.low)}<td class="n ${r.last?'':'z'}">${r.last?'Week '+r.last:'None'}</td></tr>`).join('')||`<tr><td colspan="${COLS.length}">No teams match these filters.</td></tr>`;
   $('more').hidden=rows.length<=shown;
   const p=[...picked];$('picked').textContent=!p.length?'All leagues':p.length==1?D.leagues.find(l=>l.id==p[0]).name:p.length+' leagues'}
 
@@ -123,7 +124,7 @@ function item(v,l){
   if(v.t=='i')return`<li><span class="tag i">Incomplete lineup</span><div class="info">${esc(v.n)}</div></li>`;
   const url=`https://api.myfantasyleague.com/${D.season}/news_articles?PLAYERS=${encodeURIComponent(v.p)}&L=${encodeURIComponent(l.id)}&SOURCE=*&TEAM=*&POSITION=*&DAYS=60`;
   const bits=[];
-  if(v.s)bits.push((/^(o$|out|ir|pup|nfi|susp)/i.test(v.s)?'':'Listed ')+v.s+(v.d?` (${v.d})`:''));
+  if(v.s)bits.push((/^(o$|out|ir|pup|nfi|susp|not on)/i.test(v.s)?'':'Listed ')+v.s+(v.d?` (${v.d})`:''));
   if(v.a)bits.push(v.z?`already listed at the week's first report, ${day(v.a)}`:`first listed ${day(v.a)}`);
   if(v.k)bits.push(`kickoff ${day(v.k)}`);
   if(v.n)bits.push(v.n);
@@ -133,15 +134,15 @@ function team(t){
   const l=D.leagues[t.l],r=tally(t),host=/^[a-z0-9-]+\.myfantasyleague\.com$/.test(l.host)?l.host:'api.myfantasyleague.com';
   $('tname').textContent=t.n;
   $('tsum').textContent=`${l.name} · ${r.total} violation ${r.total==1?'week':'weeks'}`+` · weeks 1 to ${l.reg} count`;
-  const ws=t.w.filter(w=>w.v.length||w.low).sort((a,b)=>b.w-a.w),ord='obivlu';
+  const ws=t.w.filter(w=>w.v.length||w.low).sort((a,b)=>b.w-a.w),ord='obivluz';
   $('weeks').innerHTML=ws.map(w=>`<div class="wk"><div><h3><a href="https://${host}/${D.season}/options?L=${encodeURIComponent(l.id)}&O=210&FRANCHISE=${encodeURIComponent(t.f)}&W=${+w.w}" target="_blank" rel="noopener" aria-label="Week ${+w.w} lineup submissions on MFL">Week ${+w.w}</a></h3>${w.e!=null?`<div class="eff">${w.low?`<b>${w.e}% efficiency</b>`:`${w.e}% efficiency`}</div>`:''}</div><ul>${[...w.v].sort((a,b)=>ord.indexOf(a.t)-ord.indexOf(b.t)).map(v=>item(v,l)).join('')||'<li class="info">Efficiency warning only. This does not count as a violation.</li>'}</ul></div>`).join('')||'<p>Nothing to report for this team.</p>'}
 
-let at=0;
+let at=0,boxAt=0;
 function route(){
   const t=location.hash&&D.teams.find(t=>'#'+key(t)==location.hash),was=!$('list').hidden;
-  if(t&&was)at=scrollY;
+  if(t&&was){at=scrollY;boxAt=$('box').scrollTop}
   $('list').hidden=!!t;$('team').hidden=!t;
-  if(t){team(t);scrollTo(0,0);$('tname').focus({preventScroll:true})}else if(!was)scrollTo(0,at)}
+  if(t){team(t);scrollTo(0,0);$('tname').focus({preventScroll:true})}else if(!was){$('box').scrollTop=boxAt;scrollTo(0,at)}}
 
 function start(d){
   D=d;document.title=D.title;$('title').textContent=D.title;
@@ -149,9 +150,9 @@ function start(d){
   $('fmt').insertAdjacentHTML('beforeend',[...new Set(D.leagues.map(l=>l.format))].sort().map(f=>`<option>${esc(f)}</option>`).join(''));
   $('pop').innerHTML='<button class="btn" id="clear">Show all leagues</button>'+D.leagues.map(l=>`<label><input type="checkbox" value="${esc(l.id)}">${esc(l.name)}</label>`).join('');
   $('unvBox').hidden=!D.teams.some(t=>t.w.some(w=>w.v.some(v=>v.t=='v')));
-  const h=D.hours,HOW=[['Out/IR',`Scored zero or blank and was listed Out, IR or Suspended more than ${h} hours before his kickoff. Counts.`],['Bye','Started a player whose NFL team had no game. Counts.'],['Incomplete','Fewer starters than the league requires. Counts.'],['Unknown','Zero or blank with none of the reasons above. Shown, but does not count.'],['Late Out/IR',`Listed Out, IR or Suspended ${h} hours or less before kickoff. Shown on the team page only.`],['Efficiency warning',`Starters scored under ${D.low}% of the best possible lineup. For monitoring, does not count.`]];
+  const h=D.hours,HOW=[['Out/IR',`Scored 0 or blank and was listed Out, IR or Suspended, or had no NFL team, more than ${h} hours before his kickoff. Counts.`],['Bye','Scored 0 or blank because his NFL team had no game. Counts.'],['Incomplete','Fewer starters than the league requires. Counts.'],['Non-scoring player','Scored 0.00, which is how MFL shows a player who played but earned no points. Shown, but does not count.'],['Unknown','Scored 0 or blank with none of the reasons above. Shown, but does not count.'],['Late Out/IR',`Listed Out, IR or Suspended, or lost his NFL team, ${h} hours or less before kickoff. Shown on the team page only.`],['Efficiency warning',`Starters scored under ${D.low}% of the best possible lineup. For monitoring, does not count.`]];
   $('how').innerHTML=HOW.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
-  const re=()=>{shown=50;draw();if(!$('team').hidden)route()};
+  const re=()=>{shown=50;draw();$('box').scrollTop=boxAt=0;if(!$('team').hidden)route()};
   for(const i of['fmt','unv','some'])$(i).addEventListener('change',re);
   $('q').addEventListener('input',re);
   $('pop').addEventListener('change',e=>{e.target.checked?picked.add(e.target.value):picked.delete(e.target.value);re()});
