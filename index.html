@@ -7,7 +7,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0c130d);--ink:light-dark(#141a14,#eef2ea);--dim:light-dark(#536053,#a3b0a2);
 --line:light-dark(#d5dcd3,#2b372c);--field:#0d4a14;--gold:#ffd21f;--soft:light-dark(#edf3ea,#172219);
---out:light-dark(#b3201b,#ff8078);--bye:light-dark(#1d5fa8,#82b8f5);--inc:light-dark(#8a4b00,#f3b05a);--link:light-dark(#0d5a18,#8fdc97)}
+--out:light-dark(#b3201b,#ff8078);--bye:light-dark(#1d5fa8,#82b8f5);--inc:light-dark(#8a4b00,#f3b05a);--link:light-dark(#0d5a18,#8fdc97);--one:light-dark(#fff0a6,#4d4207);--two:light-dark(#ffc7c2,#641d19)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -51,15 +51,21 @@ table{border-collapse:separate;border-spacing:0;width:100%}
 #t .n{text-align:center;font-variant-numeric:tabular-nums}#t .z{color:var(--dim)}
 #t .tot{font:700 26px/1 "Barlow Condensed",sans-serif}
 #t .name{position:sticky;inset-inline-start:0;background:var(--bg);min-width:150px}#t td.name{z-index:1}
+#t .one td{background:var(--one)}#t .two td{background:var(--two)}#t .one .z,#t .two .z{color:inherit}
+#t .sent,.sent{font-size:13px;line-height:1.2;display:block}#t .sent{padding-bottom:6px}
+#t td select{height:44px;width:112px;padding:0 6px;border:1px solid var(--dim);border-radius:6px;background:var(--bg);color:var(--ink)}
+#msg{margin:12px 0 0;padding:10px 14px;border-radius:6px;background:var(--soft)}#msg.bad{background:var(--two)}
 #t .name a{display:flex;align-items:center;min-height:44px;font-weight:600;line-height:1.2}
 #t .lg{min-width:150px;line-height:1.2}
 @media(max-width:600px){.scroll{margin-inline:-16px}#t .name{width:34vw;min-width:0}#t td.name,#t th.name button{padding-inline-start:16px}#t .lg{min-width:110px}#t th{font-size:13px}#t th:nth-child(n+3){width:auto}}
 .more{margin:16px 0}
 </style>
+<p id="msg" role="status" hidden></p>
 <div class="bar">
 <div><label for="q">Find a team</label><input id="q" type="search" placeholder="Team name" autocomplete="off"></div>
 <div><label for="fmt">Format</label><select id="fmt"><option value="">All formats</option></select></div>
 <div><span class="lab" id="plab">Leagues</span><details class="pick" id="pick"><summary aria-labelledby="plab picked"><span id="picked">All leagues</span></summary><div class="pop" id="pop"></div></details></div>
+<div id="sentBox" hidden><label for="sent">Notices</label><select id="sent"><option value="">All teams</option><option value="0">Not notified</option><option value="1">1st notice sent</option><option value="2">2nd notice sent</option></select></div>
 </div>
 <label class="chk" id="unvBox" hidden><input type="checkbox" id="unv"><span>Also count Out/IR weeks where the timing can't be verified</span></label>
 <div class="count"><span id="count"></span><label class="chk"><input type="checkbox" id="some"><span>Only teams with a violation</span></label></div>
@@ -94,14 +100,17 @@ table{border-collapse:separate;border-spacing:0;width:100%}
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const NAMES={o:'Out/IR',b:'Bye',i:'Incomplete lineup',z:'Non-scoring player (0.00)',u:'Unknown',l:'Late Out/IR (info only)',v:'Out/IR, timing not verified'};
 const COLS=[['n','Team'],['league','League'],['total','Violation weeks'],['o','Out/IR weeks'],['b','Bye weeks'],['i','Incomplete weeks'],['z','Non-Scoring Player weeks'],['u','Unknown weeks'],['low','Efficiency warning'],['last','Latest violation']];
+const ORD=['','1st notice','2nd notice'];
 let D,rows=[],sort='total',dir=-1,shown=50;const picked=new Set();
 const day=e=>new Intl.DateTimeFormat('en-US',{timeZone:D.tz,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(e*1e3);
+const date=e=>new Intl.DateTimeFormat('en-US',{timeZone:D.tz,month:'short',day:'numeric'}).format(e*1e3);
+const sent=t=>(t.a||[]).length,sentText=t=>(t.a||[]).map((e,i)=>`${ORD[i+1]} ${date(e)}`);
 const kind=v=>v.t=='v'&&$('unv').checked?'o':v.t;
 const counts=w=>w.v.some(v=>'obi'.includes(kind(v)));
 const key=t=>`team-${D.leagues[t.l].id}-${t.f}`;
 
 function tally(t){
-  const r={t,n:t.n,league:D.leagues[t.l].name,total:0,o:0,b:0,i:0,z:0,u:0,low:0,last:0};
+  const r={t,n:t.n,sent:sent(t),league:D.leagues[t.l].name,total:0,o:0,b:0,i:0,z:0,u:0,low:0,last:0};
   for(const w of t.w){const k=new Set(w.v.map(kind));for(const c of'obizu')if(k.has(c))r[c]++;
     if(w.low)r.low++;if(counts(w)){r.total++;r.last=Math.max(r.last,w.w)}}
   return r}
@@ -109,13 +118,14 @@ function tally(t){
 function draw(){
   const q=$('q').value.trim().toLowerCase(),f=$('fmt').value;
   rows=D.teams.filter(t=>{const l=D.leagues[t.l];return(!q||t.n.toLowerCase().includes(q))&&(!f||l.format==f)&&(!picked.size||picked.has(l.id))}).map(tally);
+  const s=$('sent').value;if(s!=='')rows=rows.filter(r=>sent(r.t)==s);
   if($('some').checked)rows=rows.filter(r=>r.total);
   const cmp=(a,b,k)=>typeof a[k]=='string'?a[k].localeCompare(b[k],'en',{numeric:true}):a[k]-b[k];
   rows.sort((a,b)=>dir*cmp(a,b,sort)||b.total-a.total||b.last-a.last||cmp(a,b,'league')||cmp(a,b,'n'));
   $('count').textContent=`${rows.length} ${rows.length==1?'team':'teams'}, ${rows.filter(r=>r.total).length} with a violation`;
   $('head').innerHTML=COLS.map(([k,n])=>`<th scope="col" class="${k=='n'?'name':''}" aria-sort="${sort==k?(dir<0?'descending':'ascending'):'none'}"><button data-k="${k}">${n}${sort==k?(dir<0?' ↓':' ↑'):''}</button></th>`).join('');
   const n=(v,c='')=>`<td class="n ${c} ${v?'':'z'}">${v}</td>`;
-  $('rows').innerHTML=rows.slice(0,shown).map(r=>`<tr><td class="name"><a href="#${key(r.t)}">${esc(r.n)}</a></td><td class="lg">${esc(r.league)}</td>${n(r.total,'tot')}${n(r.o)}${n(r.b)}${n(r.i)}${n(r.z)}${n(r.u)}${n(r.low)}<td class="n ${r.last?'':'z'}">${r.last?'Week '+r.last:'None'}</td></tr>`).join('')||`<tr><td colspan="${COLS.length}">No teams match these filters.</td></tr>`;
+  $('rows').innerHTML=rows.slice(0,shown).map(r=>`<tr class="${['','one','two'][sent(r.t)]}"><td class="name"><a href="#${key(r.t)}">${esc(r.n)}</a>${sent(r.t)?`<span class="sent">${sentText(r.t).at(-1)}</span>`:''}</td><td class="lg">${esc(r.league)}</td>${n(r.total,'tot')}${n(r.o)}${n(r.b)}${n(r.i)}${n(r.z)}${n(r.u)}${n(r.low)}<td class="n ${r.last?'':'z'}">${r.last?'Week '+r.last:'None'}</td>${D.admin?`<td class="n"><select data-t="${key(r.t)}" aria-label="Notices sent to ${esc(r.n)}, ${esc(r.league)}">${['None','1st sent','2nd sent'].map((x,i)=>`<option value="${i}"${i==sent(r.t)?' selected':''}>${x}</option>`).join('')}</select></td>`:''}</tr>`).join('')||`<tr><td colspan="${COLS.length}">No teams match these filters.</td></tr>`;
   $('more').hidden=rows.length<=shown;
   const p=[...picked];$('picked').textContent=!p.length?'All leagues':p.length==1?D.leagues.find(l=>l.id==p[0]).name:p.length+' leagues'}
 
@@ -133,9 +143,19 @@ function item(v,l){
 function team(t){
   const l=D.leagues[t.l],r=tally(t),host=/^[a-z0-9-]+\.myfantasyleague\.com$/.test(l.host)?l.host:'api.myfantasyleague.com';
   $('tname').textContent=t.n;
-  $('tsum').textContent=`${l.name} · ${r.total} violation ${r.total==1?'week':'weeks'}`+` · weeks 1 to ${l.reg} count`;
+  $('tsum').textContent=`${l.name} · ${r.total} violation ${r.total==1?'week':'weeks'}`+` · weeks 1 to ${l.reg} count`+sentText(t).map(x=>' · '+x).join('');
   const ws=t.w.filter(w=>w.v.length||w.low).sort((a,b)=>b.w-a.w),ord='obivluz';
   $('weeks').innerHTML=ws.map(w=>`<div class="wk"><div><h3><a href="https://${host}/${D.season}/options?L=${encodeURIComponent(l.id)}&O=210&FRANCHISE=${encodeURIComponent(t.f)}&W=${+w.w}" target="_blank" rel="noopener" aria-label="Week ${+w.w} lineup submissions on MFL">Week ${+w.w}</a></h3>${w.e!=null?`<div class="eff">${w.low?`<b>${w.e}% efficiency</b>`:`${w.e}% efficiency`}</div>`:''}</div><ul>${[...w.v].sort((a,b)=>ord.indexOf(a.t)-ord.indexOf(b.t)).map(v=>item(v,l)).join('')||'<li class="info">Efficiency warning only. This does not count as a violation.</li>'}</ul></div>`).join('')||'<p>Nothing to report for this team.</p>'}
+
+function say(text,bad){$('msg').textContent=text;$('msg').className=bad?'bad':'';$('msg').hidden=!text}
+async function mark(sel){
+  const k=sel.dataset.t,t=D.teams.find(t=>key(t)==k),l=D.leagues[t.l];sel.disabled=true;
+  try{
+    const r=await fetch('notice',{method:'POST',headers:{'Content-Type':'application/json','X-Lineup-Tracker':'1'},body:JSON.stringify({league:l.id,team:t.f,count:+sel.value})});
+    if(!r.ok)throw 0;
+    t.a=(await r.json()).a;say(`Saved: ${t.n}, ${l.name}. `+(D.shown?'The public page updates in a minute or two.':'Notices are not shown on the public page.'));
+  }catch{say(`That didn't save for ${t.n}. Check that the server is running, then try again.`,1)}
+  draw();$('rows').querySelector(`[data-t="${k}"]`)?.focus({preventScroll:true})}
 
 let at=0,boxAt=0;
 function route(){
@@ -145,15 +165,19 @@ function route(){
   if(t){team(t);scrollTo(0,0);$('tname').focus({preventScroll:true})}else if(!was){$('box').scrollTop=boxAt;scrollTo(0,at)}}
 
 function start(d){
-  D=d;document.title=D.title;$('title').textContent=D.title;
-  $('sub').textContent=(D.sample?'Sample data, not real teams. ':'')+(D.through?`${D.season} season through week ${D.through}. Updated ${day(D.generated)} ET.`:`${D.season} season. No finished weeks yet.`);
+  D=d;if(D.admin)COLS.push(['sent','Notices sent']);
+  document.title=(D.admin?'Mark teams: ':'')+D.title;$('title').textContent=D.title;
+  $('sub').textContent=(D.admin?'Home-network page for marking teams. ':'')+(D.sample?'Sample data, not real teams. ':'')+(D.through?`${D.season} season through week ${D.through}. Updated ${day(D.generated)} ET.`:`${D.season} season. No finished weeks yet.`);
   $('fmt').insertAdjacentHTML('beforeend',[...new Set(D.leagues.map(l=>l.format))].sort().map(f=>`<option>${esc(f)}</option>`).join(''));
   $('pop').innerHTML='<button class="btn" id="clear">Show all leagues</button>'+D.leagues.map(l=>`<label><input type="checkbox" value="${esc(l.id)}">${esc(l.name)}</label>`).join('');
   $('unvBox').hidden=!D.teams.some(t=>t.w.some(w=>w.v.some(v=>v.t=='v')));
-  const h=D.hours,HOW=[['Out/IR',`Scored 0 or blank and was listed Out, IR or Suspended, or had no NFL team, more than ${h} hours before his kickoff. Counts.`],['Bye','Scored 0 or blank because his NFL team had no game. Counts.'],['Incomplete','Fewer starters than the league requires. Counts.'],['Non-scoring player','Scored 0.00, which is how MFL shows a player who played but earned no points. Shown, but does not count.'],['Unknown','Scored 0 or blank with none of the reasons above. Shown, but does not count.'],['Late Out/IR',`Listed Out, IR or Suspended, or lost his NFL team, ${h} hours or less before kickoff. Shown on the team page only.`],['Efficiency warning',`Starters scored under ${D.low}% of the best possible lineup. For monitoring, does not count.`]];
+  if(D.problem)say('The public page could not be updated and will be retried: '+D.problem,1);
+  const any=D.teams.some(sent);$('sentBox').hidden=!any&&!D.admin;
+  const h=D.hours,HOW=[['Out/IR',`Scored 0 or blank and was listed Out, IR or Suspended, or had no NFL team, more than ${h} hours before his kickoff. Counts.`],['Bye','Scored 0 or blank because his NFL team had no game. Counts.'],['Incomplete','Fewer starters than the league requires. Counts.'],['Non-scoring player','Scored 0.00, which is how MFL shows a player who played but earned no points. Shown, but does not count.'],['Unknown','Scored 0 or blank with none of the reasons above. Shown, but does not count.'],['Late Out/IR',`Listed Out, IR or Suspended, or lost his NFL team, ${h} hours or less before kickoff. Shown on the team page only.`],['Efficiency warning',`Starters scored under ${D.low}% of the best possible lineup. For monitoring, does not count.`],...(any||D.admin?[['Row colors','Yellow means the team has been sent a first notice about its lineups, red a second.']]:[])];
   $('how').innerHTML=HOW.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
   const re=()=>{shown=50;draw();$('box').scrollTop=boxAt=0;if(!$('team').hidden)route()};
-  for(const i of['fmt','unv','some'])$(i).addEventListener('change',re);
+  $('rows').addEventListener('change',e=>{if(e.target.dataset.t)mark(e.target)});
+  for(const i of['fmt','unv','some','sent'])$(i).addEventListener('change',re);
   $('q').addEventListener('input',re);
   $('pop').addEventListener('change',e=>{e.target.checked?picked.add(e.target.value):picked.delete(e.target.value);re()});
   $('clear').addEventListener('click',()=>{picked.clear();$('pop').querySelectorAll('input').forEach(c=>c.checked=false);re()});
